@@ -3,6 +3,7 @@ module ExtractRegexes exposing (run)
 import Ansi.Color
 import BackendTask exposing (BackendTask)
 import BackendTask.Do as Do
+import BackendTask.Extra
 import BackendTask.File as File
 import Elm.Parser
 import Elm.Syntax.Declaration as Declaration exposing (Declaration)
@@ -31,14 +32,13 @@ task =
     Do.do
         (files
             |> List.sort
-            |> List.take 1000
             |> List.map extractFromFile
-            |> BackendTask.combine
+            |> BackendTask.Extra.combine
         )
     <| \extracted ->
     Do.allowFatal
         (Script.writeFile
-            { path = "extracted"
+            { path = "extracted.txt"
             , body = String.join "\n" (Set.toList (mergeSets extracted))
             }
         )
@@ -64,7 +64,7 @@ logMessage filename info =
 
         CouldNotParseFile ->
             Do.do (logError "Could not parse file") <| \_ ->
-            Do.command "elm" [ "make", filename ] <| \_ ->
+            -- Do.command "elm" [ "make", filename ] <| \_ ->
             Do.noop
 
 

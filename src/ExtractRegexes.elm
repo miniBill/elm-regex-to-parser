@@ -13,6 +13,7 @@ import Elm.Syntax.Node exposing (Node(..))
 import Elm.Syntax.Range as Range
 import FastSet as Set exposing (Set)
 import FatalError exposing (FatalError)
+import Json.Encode
 import Pages.Script as Script exposing (Script)
 
 
@@ -39,19 +40,33 @@ task =
     Do.allowFatal
         (Script.writeFile
             { path = "extracted.txt"
-            , body = String.join "\n" (Set.toList (mergeSets extracted))
+            , body =
+                mergeSets extracted
+                    |> Set.toList
+                    |> List.map escape
+                    |> String.join "\n"
             }
         )
     <| \_ ->
     Do.noop
 
 
+escape : String -> String
+escape s =
+    s
+        |> Json.Encode.string
+        |> Json.Encode.encode 0
+        |> String.slice 1 -1
+
+
 logMessage : String -> Message -> BackendTask FatalError ()
 logMessage filename info =
     let
+        logWarningWithLocation : { a | row : Int } -> String -> BackendTask error ()
         logWarningWithLocation location message =
             Script.log (Ansi.Color.fontColor Ansi.Color.yellow message ++ " " ++ filename ++ ":" ++ String.fromInt location.row)
 
+        logError : String -> BackendTask error ()
         logError message =
             Script.log (Ansi.Color.fontColor Ansi.Color.red message ++ " " ++ filename)
     in
@@ -137,6 +152,9 @@ extractFromExpression (Node range expression) =
 
         Expression.Application cs ->
             extractFromApplication cs
+
+        Expression.OperatorApplication "|>" _ f (Node _ (Expression.Application t)) ->
+            extractFromApplication (t ++ [ f ])
 
         Expression.OperatorApplication "|>" _ f t ->
             extractFromApplication [ t, f ]

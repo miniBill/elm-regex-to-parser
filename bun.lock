@@ -4,7 +4,7 @@
   "workspaces": {
     "": {
       "devDependencies": {
-        "elm-pages": "^3.0.24",
+        "elm-pages": "latest",
       },
     },
   },
